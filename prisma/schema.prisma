@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  phone            String?
+  phoneVerified    Boolean   @default(false)
+  passwordHash     String
+  totpSecret       String?
+  totpEnabled      Boolean   @default(false)
+  backupCodes      String[]
+  kycLevel         Int       @default(0)
+  vipLevel         Int       @default(0)
+  referralCode     String?   @unique
+  referredById     String?
+  antiPhishing     String?
+  status           String    @default("active")
+  suspensionReason String?
+  suspendedUntil   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  referredBy    User?          @relation("Referrals", fields: [referredById], references: [id])
+  referrals     User[]         @relation("Referrals")
+  sessions      Session[]
+  devices       Device[]
+  loginHistory  LoginHistory[]
+  kycSubmissions KycSubmission[]
+  orders        Order[]
+  positions     Position[]
+
+  @@map("users")
+}
+
+model Device {
+  id          String    @id @default(uuid())
+  userId      String
+  fingerprint String
+  name        String?
+  userAgent   String?
+  ipAddress   String?
+  location    String?
+  trusted     Boolean   @default(false)
+  trustedAt   DateTime?
+  lastSeen    DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+
+  user     User      @relation(fields: [userId], references: [id])
+  sessions Session[]
+
+  @@unique([userId, fingerprint])
+  @@map("devices")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  refreshToken String   @unique
+  deviceId     String?
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  revoked      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id])
+  device Device? @relation(fields: [deviceId], references: [id])
+
+  @@map("sessions")
+}
+
+model LoginHistory {
+  id            String   @id @default(uuid())
+  userId        String
+  ipAddress     String?
+  deviceId      String?
+  success       Boolean
+  failureReason String?
+  location      String?
+  ts            DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("login_history")
+}
+
+model KycSubmission {
+  id              String    @id @default(uuid())
+  userId          String
+  level           Int
+  status          String    @default("pending")
+  documents       Json      @default("[]")
+  fullName        String?
+  dob             DateTime?
+  country         String?
+  idNumber        String?
+  reviewerId      String?
+  rejectionReason String?
+  rejectionNote   String?
+  submittedAt     DateTime  @default(now())
+  reviewedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("kyc_submissions")
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  clientOrderId String?
+  userId        String
+  symbol        String
+  marketType    Int
+  side          Int
+  type          Int
+  timeInForce   Int      @default(0)
+  price         Decimal?
+  stopPrice     Decimal?
+  origQty       Decimal
+  executedQty   Decimal  @default(0)
+  status        Int      @default(0)
+  reduceOnly    Boolean  @default(false)
+  postOnly      Boolean  @default(false)
+  leverage      Int?
+  tpPrice       Decimal?
+  slPrice       Decimal?
+  feeRate       Decimal?
+  feeAmount     Decimal?
+  feeCurrency   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id])
+  fills Fill[]
+
+  @@unique([userId, clientOrderId])
+  @@map("orders")
+}
+
+model Fill {
+  id          String   @id @default(uuid())
+  orderId     String
+  userId      String
+  symbol      String
+  price       Decimal
+  qty         Decimal
+  fee         Decimal
+  feeCurrency String
+  role        Int
+  tradeId     String
+  createdAt   DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("fills")
+}
+
+model Position {
+  id            String   @id @default(uuid())
+  userId        String
+  symbol        String
+  side          Int
+  size          Decimal
+  entryPrice    Decimal
+  markPrice     Decimal?
+  liqPrice      Decimal
+  unrealisedPnl Decimal?
+  realisedPnl   Decimal  @default(0)
+  leverage      Int
+  margin        Decimal
+  tpPrice       Decimal?
+  slPrice       Decimal?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, symbol])
+  @@map("positions")
+}
