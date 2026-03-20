@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bitegit Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/admin-dashboard.css" />
+</head>
+<body>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="admin-layout">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">₿</div>
+      <div>
+        <div class="sidebar-logo-text">Bitegit</div>
+        <div class="sidebar-logo-sub">Admin Panel</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav">
+      <div class="sidebar-section-title">Main</div>
+
+      <button class="admin-nav-btn active" data-view="overview">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Overview
+      </button>
+
+      <button class="admin-nav-btn" data-view="kyc">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        KYC Management
+        <span class="nav-badge" id="kycPendingBadge" style="display:none">0</span>
+      </button>
+
+      <button class="admin-nav-btn" data-view="users">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Users
+      </button>
+
+      <button class="admin-nav-btn" data-view="wallet">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
+        Wallet
+      </button>
+
+      <button class="admin-nav-btn" data-view="support">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Support
+        <span class="nav-badge" id="supportBadge" style="display:none">0</span>
+      </button>
+
+      <div class="sidebar-section-title">Trading</div>
+
+      <button class="admin-nav-btn" data-view="spot">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        Spot Trading
+      </button>
+
+      <button class="admin-nav-btn" data-view="p2p">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        P2P Control
+      </button>
+
+      <div class="sidebar-section-title">Operations</div>
+
+      <button class="admin-nav-btn" data-view="revenue">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Revenue
+      </button>
+
+      <button class="admin-nav-btn" data-view="risk">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Risk Management
+      </button>
+
+      <button class="admin-nav-btn" data-view="features">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M5.34 18.66l-1.41 1.41M4.93 4.93l1.41 1.41M18.66 18.66l1.41 1.41M1 12h2M21 12h2M12 1v2M12 21v2"/></svg>
+        Feature Flags
+      </button>
+
+      <button class="admin-nav-btn" data-view="notifications">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Notifications
+      </button>
+
+      <button class="admin-nav-btn" data-view="blockchain">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="6" height="6"/><rect x="16" y="7" width="6" height="6"/><path d="M8 10h8"/><rect x="9" y="14" width="6" height="6"/><path d="M5 13v1M19 13v1M12 13v1"/></svg>
+        Blockchain
+      </button>
+
+      <div class="sidebar-section-title">System</div>
+
+      <button class="admin-nav-btn" data-view="compliance">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Compliance
+      </button>
+
+      <button class="admin-nav-btn" data-view="settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+
+      <button class="admin-nav-btn" data-view="monitoring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Monitoring
+      </button>
+
+      <button class="admin-nav-btn" data-view="audit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Audit Logs
+      </button>
+
+      <button class="admin-nav-btn" data-view="adminusers">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        Admin Users
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="admin-nav-btn btn-ghost" id="logoutBtnSide" style="width:100%;color:var(--red);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <div class="admin-main">
+
+    <!-- Topbar -->
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle-btn" id="menuToggleBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <div class="topbar-title" id="pageTitle">Overview</div>
+          <div class="topbar-sub" id="adminIdentity">Loading...</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-pill">
+          <span class="dot"></span>
+          <span id="liveTime">--:--</span>
+        </div>
+        <button class="topbar-btn" id="refreshCurrentBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+        <button class="topbar-btn danger" id="logoutBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <div class="admin-body">
+      <div id="globalMessage" class="hidden"></div>
+
+      <!-- ── OVERVIEW ── -->
+      <section class="admin-panel" data-panel="overview">
+        <div class="stat-grid" id="overviewCards"></div>
+        <div style="display:grid;gap:16px;grid-template-columns:2fr 1fr;">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Revenue Trend (14 Days)</span>
+              <span style="font-size:11px;color:var(--text-2);">Auto-refresh 30s</span>
+            </div>
+            <div class="panel-card-body" style="height:200px;">
+              <canvas id="overviewRevenueChart"></canvas>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">System Health</span></div>
+            <div class="panel-card-body">
+              <dl class="space-y-0" id="overviewHealth" style="display:flex;flex-direction:column;gap:10px;"></dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── KYC MANAGEMENT ── -->
+      <section class="admin-panel hidden" data-panel="kyc">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <span class="panel-card-title">KYC Submissions</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="kycStatusFilter" class="input-dark" style="width:160px;height:34px;padding:4px 10px;">
+                <option value="">All Statuses</option>
+                <option value="PENDING_REVIEW" selected>Pending Review</option>
+                <option value="VERIFIED">Verified</option>
+                <option value="REJECTED">Rejected</option>
+              </select>
+              <button id="kycReloadBtn" class="btn-primary btn-sm">Reload</button>
+              <span style="font-size:11px;color:var(--text-2);" id="kycCount"></span>
+            </div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr>
+                <th class="admin-th">User ID</th>
+                <th class="admin-th">Email</th>
+                <th class="admin-th">Aadhaar</th>
+                <th class="admin-th">Status</th>
+                <th class="admin-th">Submitted</th>
+                <th class="admin-th">Actions</th>
+              </tr></thead>
+              <tbody id="kycTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── USER MANAGEMENT ── -->
+      <section class="admin-panel hidden" data-panel="users">
+        <div class="panel-card" style="margin-bottom:16px;">
+          <div class="panel-card-body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="userSearchInput" class="input-dark" style="flex:1;min-width:200px;max-width:340px;" type="text" placeholder="Search by email or user ID..." />
+            <button id="userSearchBtn" class="btn-secondary btn-sm">Search</button>
+            <button id="userSearchResetBtn" class="btn-ghost btn-sm">Reset</button>
+            <button id="usersReloadBtn" class="btn-primary btn-sm" style="margin-left:auto;">Reload</button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr>
+                <th class="admin-th">User ID</th>
+                <th class="admin-th">Email</th>
+                <th class="admin-th">Role</th>
+                <th class="admin-th">Status</th>
+                <th class="admin-th">KYC</th>
+                <th class="admin-th" style="text-align:right;">Balance</th>
+                <th class="admin-th">Actions</th>
+              </tr></thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── WALLET ── -->
+      <section class="admin-panel hidden" data-panel="wallet">
+        <div class="stat-grid" id="walletCards"></div>
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));">
+
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Deposits</span>
+              <div style="display:flex;gap:6px;">
+                <select id="walletDepositStatusFilter" class="input-dark" style="width:120px;height:32px;padding:4px 8px;font-size:12px;">
+                  <option value="">All</option><option value="PENDING">Pending</option><option value="COMPLETED">Completed</option><option value="REJECTED">Rejected</option>
+                </select>
+                <button id="walletDepositsReloadBtn" class="btn-secondary btn-sm">↻</button>
+              </div>
+            </div>
+            <div id="depositsList" style="max-height:340px;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Withdrawals</span>
+              <div style="display:flex;gap:6px;">
+                <select id="walletWithdrawalStatusFilter" class="input-dark" style="width:120px;height:32px;padding:4px 8px;font-size:12px;">
+                  <option value="">All</option><option value="PENDING" selected>Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option>
+                </select>
+                <button id="walletWithdrawalsReloadBtn" class="btn-secondary btn-sm">↻</button>
+              </div>
+            </div>
+            <div id="withdrawalsList" style="max-height:340px;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Coin Wallet Config</span></div>
+            <div class="panel-card-body">
+              <form id="coinConfigForm" style="display:grid;gap:10px;grid-template-columns:1fr 1fr;">
+                <input name="coin" class="input-dark" placeholder="Coin (USDT)" required />
+                <select name="defaultNetwork" class="input-dark"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option></select>
+                <input name="networkFee" type="number" step="0.00000001" class="input-dark" placeholder="Network Fee" />
+                <input name="minWithdrawal" type="number" step="0.01" class="input-dark" placeholder="Min Withdrawal" />
+                <input name="maxWithdrawal" type="number" step="0.01" class="input-dark" placeholder="Max Withdrawal" />
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-1);"><input name="withdrawalsEnabled" type="checkbox" checked /> Withdrawals On</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-1);"><input name="depositsEnabled" type="checkbox" checked /> Deposits On</label>
+                <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:8px;">
+                  <input name="trc20Address" class="input-dark" placeholder="TRC20 Address (T...)" />
+                  <input name="erc20Address" class="input-dark" placeholder="ERC20 Address (0x...)" />
+                  <input name="bep20Address" class="input-dark" placeholder="BEP20 Address (0x...)" />
+                </div>
+                <input name="trc20Confirmations" type="number" class="input-dark" placeholder="TRC20 Confirms" />
+                <input name="erc20Confirmations" type="number" class="input-dark" placeholder="ERC20 Confirms" />
+                <input name="bep20Confirmations" type="number" class="input-dark" placeholder="BEP20 Confirms" style="grid-column:1/-1;" />
+                <button type="submit" class="btn-primary" style="grid-column:1/-1;">Save Config</button>
+              </form>
+              <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-2);margin-bottom:8px;">Hot Wallet Balances</div>
+                <div id="hotWalletList" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ── SUPPORT TICKETS ── -->
+      <section class="admin-panel hidden" data-panel="support">
+        <div class="support-layout">
+          <!-- ── LEFT: Ticket list ── -->
+          <div class="panel-card support-list-col">
+            <div class="panel-card-header" style="flex-shrink:0;">
+              <span class="panel-card-title">🎧 Live Support</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span id="supportOpenCount" style="font-size:11px;color:var(--text-2);"></span>
+                <select id="supportStatusFilter" class="input-dark" style="width:100px;height:28px;padding:2px 6px;font-size:11px;">
+                  <option value="">All</option>
+                  <option value="OPEN">Open</option>
+                  <option value="IN_PROGRESS">Active</option>
+                  <option value="CLOSED">Closed</option>
+                </select>
+                <button id="supportReloadBtn" class="btn-secondary btn-sm">↻</button>
+              </div>
+            </div>
+            <div id="supportTicketsList" style="flex:1;overflow-y:auto;padding:8px 6px;"></div>
+          </div>
+
+          <!-- ── RIGHT: Chat window ── -->
+          <div class="panel-card support-chat-col">
+
+            <!-- Empty state -->
+            <div id="supportChatEmpty" class="support-chat-empty">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity=".4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <p style="font-size:14px;font-weight:600;color:var(--text-2);">Select a ticket</p>
+              <p style="font-size:12px;color:var(--text-2);opacity:.6;">Click any ticket on the left to start chatting</p>
+            </div>
+
+            <!-- Active chat -->
+            <div id="supportChatActive" class="support-chat-active" style="display:none;">
+
+              <!-- Chat header with user info -->
+              <div class="panel-card-header" style="flex-shrink:0;gap:10px;">
+                <div style="width:36px;height:36px;border-radius:50%;background:var(--accent-dim);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">👤</div>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:700;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="chatUserName">-</div>
+                  <div style="font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="chatTicketSubject">-</div>
+                  <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+                    <span id="chatTicketStatusBadge"></span>
+                    <span style="font-size:10px;color:var(--text-2);" id="chatTicketMeta"></span>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button id="chatResolveBtn" class="btn-secondary btn-sm" title="Mark as Resolved">✓ Resolve</button>
+                  <button id="chatCloseTicketBtn" class="btn-danger btn-sm" title="Close Ticket">✕ Close</button>
+                </div>
+              </div>
+
+              <!-- Messages area -->
+              <div id="supportChatMessages" class="support-messages-area"></div>
+
+              <!-- Quick reply templates -->
+              <div id="quickRepliesBar" class="quick-replies-bar">
+                <span style="font-size:10px;color:var(--text-2);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;flex-shrink:0;">Quick:</span>
+                <button class="quick-reply-btn" onclick="useQuickReply('Hi! Thank you for contacting support. We are reviewing your issue and will respond shortly.')">👋 Greeting</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('We have reviewed your issue and it has been resolved. Please let us know if you need further assistance.')">✅ Resolved</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('Could you please provide more details about the issue you are facing? This will help us resolve it faster.')">🔍 Need Info</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('We apologize for the inconvenience. Our technical team is working on this issue. You will be notified once it is fixed.')">🔧 Escalated</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('Your P2P order has been reviewed. Please check your account for the updated status.')">📦 P2P Update</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('Your KYC documents have been reviewed. Please check the KYC section in your account for the result.')">🪪 KYC Update</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('Your withdrawal request is being processed. It usually takes 24-48 hours. Thank you for your patience.')">💸 Withdrawal</button>
+                <button class="quick-reply-btn" onclick="useQuickReply('If you have any other questions, please do not hesitate to contact us again. Have a great day!')">👋 Closing</button>
+              </div>
+
+              <!-- Input area -->
+              <div class="support-input-area">
+                <textarea id="supportChatInput" class="input-dark support-textarea"
+                  placeholder="Type your reply… (Ctrl+Enter to send)"
+                  onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))sendAdminReply()"></textarea>
+                <button id="sendReplyBtn" class="btn-primary support-send-btn" onclick="sendAdminReply()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  Send
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── SPOT TRADING ── -->
+      <section class="admin-panel hidden" data-panel="spot">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <span class="panel-card-title">Spot Trading Pairs</span>
+            <button id="spotReloadBtn" class="btn-secondary btn-sm">Reload</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr>
+                <th class="admin-th">Pair</th><th class="admin-th">Status</th>
+                <th class="admin-th">Maker Fee</th><th class="admin-th">Taker Fee</th>
+                <th class="admin-th">Precision</th><th class="admin-th">Actions</th>
+              </tr></thead>
+              <tbody id="spotPairsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── P2P CONTROL ── -->
+      <section class="admin-panel hidden" data-panel="p2p">
+        <div style="display:grid;gap:16px;grid-template-columns:2fr 1fr;">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">P2P Ads</span>
+              <button id="p2pReloadBtn" class="btn-secondary btn-sm">Reload</button>
+            </div>
+            <div id="p2pAdsList" style="padding:8px 16px;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="panel-card">
+              <div class="panel-card-header"><span class="panel-card-title">P2P Settings</span></div>
+              <div class="panel-card-body">
+                <form id="p2pSettingsForm" style="display:flex;flex-direction:column;gap:10px;">
+                  <input name="p2pFeePercent" type="number" step="0.01" class="input-dark" placeholder="P2P Fee (%)" />
+                  <input name="minOrderLimit" type="number" class="input-dark" placeholder="Min Order Limit" />
+                  <input name="maxOrderLimit" type="number" class="input-dark" placeholder="Max Order Limit" />
+                  <input name="autoExpiryMinutes" type="number" class="input-dark" placeholder="Auto Expiry (min)" />
+                  <button type="submit" class="btn-primary">Save P2P Settings</button>
+                </form>
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-header"><span class="panel-card-title">Open Disputes</span></div>
+              <div id="p2pDisputesList" style="padding:8px 16px;display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── REVENUE ── -->
+      <section class="admin-panel hidden" data-panel="revenue">
+        <div class="stat-grid" id="revenueCards"></div>
+        <div class="panel-card">
+          <div class="panel-card-header"><span class="panel-card-title">Revenue Chart</span></div>
+          <div class="panel-card-body" style="height:220px;"><canvas id="revenueChart"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ── RISK MANAGEMENT ── -->
+      <section class="admin-panel hidden" data-panel="risk">
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Risk Configuration</span></div>
+            <div class="panel-card-body">
+              <form id="riskConfigForm" style="display:flex;flex-direction:column;gap:10px;">
+                <div><label class="input-label">Max Leverage</label><input name="maxLeverage" type="number" class="input-dark" placeholder="100" /></div>
+                <div><label class="input-label">Max Daily Withdrawal (USDT)</label><input name="maxWithdrawalAmount" type="number" class="input-dark" placeholder="50000" /></div>
+                <div><label class="input-label">Min Withdrawal (USDT)</label><input name="minWithdrawalAmount" type="number" class="input-dark" placeholder="10" /></div>
+                <div><label class="input-label">AML Risk Threshold (%)</label><input name="amlRiskThreshold" type="number" min="0" max="100" class="input-dark" placeholder="75" /></div>
+                <div><label class="input-label">Velocity Window (Minutes)</label><input name="velocityWindowMinutes" type="number" min="1" class="input-dark" placeholder="60" /></div>
+                <div><label class="input-label">Max Withdrawals per Window</label><input name="velocityMaxWithdrawals" type="number" min="1" class="input-dark" placeholder="5" /></div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input name="autoBlockHighRiskIps" type="checkbox" /> Auto-block high-risk IPs</label>
+                <button type="submit" class="btn-primary">Save Risk Config</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Blocked IPs / Countries</span>
+              <button id="riskReloadBtn" class="btn-secondary btn-sm">Reload</button>
+            </div>
+            <div class="panel-card-body">
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                  <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;">IP Blocks</div>
+                  <div style="display:flex;gap:6px;margin-bottom:10px;">
+                    <input id="blockIpInput" class="input-dark" style="flex:1;" placeholder="IP address" />
+                    <input id="blockIpReason" class="input-dark" style="flex:1;" placeholder="Reason" />
+                    <button id="blockIpBtn" class="btn-danger btn-sm">Block</button>
+                  </div>
+                  <div id="blockedIpsList" style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;"></div>
+                </div>
+                <div>
+                  <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;">Country Blocks</div>
+                  <div style="display:grid;gap:6px;grid-template-columns:110px 1fr 1fr auto;margin-bottom:10px;">
+                    <input id="blockCountryCodeInput" class="input-dark" maxlength="2" placeholder="IN" />
+                    <input id="blockCountryNameInput" class="input-dark" placeholder="Country name" />
+                    <input id="blockCountryReason" class="input-dark" placeholder="Reason" />
+                    <button id="blockCountryBtn" class="btn-danger btn-sm">Block</button>
+                  </div>
+                  <div id="blockedCountriesList" style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;"></div>
+                </div>
+                <div>
+                  <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;">Admin IP Allowlist</div>
+                  <div style="display:grid;gap:6px;grid-template-columns:160px 1fr 1fr auto;margin-bottom:10px;">
+                    <input id="adminAllowedIpInput" class="input-dark" placeholder="Office/VPN IP" />
+                    <input id="adminAllowedIpLabel" class="input-dark" placeholder="Label" />
+                    <input id="adminAllowedIpNote" class="input-dark" placeholder="Note" />
+                    <button id="adminAllowedIpBtn" class="btn-primary btn-sm">Allow</button>
+                  </div>
+                  <div id="adminAllowedIpsList" style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Suspicious Activity</span></div>
+            <div id="suspiciousAlertsList" style="padding:8px 16px;display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── FEATURE FLAGS ── -->
+      <section class="admin-panel hidden" data-panel="features">
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Platform Features</span>
+              <button id="featuresReloadBtn" class="btn-secondary btn-sm">Reload</button>
+            </div>
+            <div class="panel-card-body" id="featureTogglesList"></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Network Status</span></div>
+            <div class="panel-card-body" id="networkStatusList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── NOTIFICATIONS ── -->
+      <section class="admin-panel hidden" data-panel="notifications">
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">📢 Broadcast to All Users</span></div>
+            <div class="panel-card-body">
+              <form id="broadcastNotifForm" style="display:flex;flex-direction:column;gap:10px;">
+                <input name="title" class="input-dark" placeholder="Notification title" required />
+                <textarea name="message" class="input-dark" style="min-height:90px;" placeholder="Message body..." required></textarea>
+                <select name="priority" class="input-dark">
+                  <option value="LOW">Low Priority</option><option value="NORMAL" selected>Normal</option>
+                  <option value="HIGH">High Priority</option><option value="CRITICAL">🚨 Critical</option>
+                </select>
+                <button type="submit" class="btn-primary">Broadcast Now</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">👤 User Notification</span></div>
+            <div class="panel-card-body">
+              <form id="userNotifForm" style="display:flex;flex-direction:column;gap:10px;">
+                <input name="userId" class="input-dark" placeholder="User ID" required />
+                <input name="title" class="input-dark" placeholder="Title" required />
+                <textarea name="message" class="input-dark" style="min-height:90px;" placeholder="Message" required></textarea>
+                <select name="priority" class="input-dark"><option value="LOW">Low</option><option value="NORMAL" selected>Normal</option><option value="HIGH">High</option></select>
+                <button type="submit" class="btn-primary">Send Notification</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Recent Notifications</span>
+              <button id="notifReloadBtn" class="btn-secondary btn-sm">Reload</button>
+            </div>
+            <div id="notificationsList" style="padding:8px 16px;display:flex;flex-direction:column;gap:6px;max-height:380px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── BLOCKCHAIN ── -->
+      <section class="admin-panel hidden" data-panel="blockchain">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-size:15px;font-weight:700;color:var(--text-1);">Blockchain Monitor</div>
+          <button id="blockchainReloadBtn" class="btn-secondary btn-sm">Reload</button>
+        </div>
+        <div class="stat-grid" id="blockchainScannerCards" style="grid-template-columns:repeat(3,1fr);"></div>
+        <div style="display:grid;gap:16px;grid-template-columns:1fr 1fr;">
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Withdrawal Queue</span></div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr>
+                  <th class="admin-th">ID</th><th class="admin-th">Amount</th>
+                  <th class="admin-th">Network</th><th class="admin-th">Status</th><th class="admin-th">Action</th>
+                </tr></thead>
+                <tbody id="withdrawalQueueBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Recent Transactions</span></div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr>
+                  <th class="admin-th">Tx Hash</th><th class="admin-th">Amount</th>
+                  <th class="admin-th">Network</th><th class="admin-th">Status</th><th class="admin-th">Action</th>
+                </tr></thead>
+                <tbody id="blockchainTxBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── COMPLIANCE ── -->
+      <section class="admin-panel hidden" data-panel="compliance">
+        <div style="display:grid;gap:16px;grid-template-columns:360px 1fr;">
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Create Compliance Flag</span></div>
+            <div class="panel-card-body">
+              <form id="complianceFlagForm" style="display:flex;flex-direction:column;gap:10px;">
+                <input name="userId" class="input-dark" placeholder="User ID" required />
+                <select name="type" class="input-dark">
+                  <option value="SUSPICIOUS_ACTIVITY">Suspicious Activity</option>
+                  <option value="AML_REVIEW">AML Review</option>
+                  <option value="KYC_MISMATCH">KYC Mismatch</option>
+                </select>
+                <select name="severity" class="input-dark">
+                  <option value="LOW">Low</option><option value="MEDIUM" selected>Medium</option>
+                  <option value="HIGH">High</option><option value="CRITICAL">Critical</option>
+                </select>
+                <textarea name="reason" class="input-dark" style="min-height:100px;" placeholder="Reason for flag..." required></textarea>
+                <button type="submit" class="btn-danger">Create Flag</button>
+              </form>
+              <button id="exportCsvBtn" class="btn-secondary" style="width:100%;margin-top:10px;">↓ Export Transaction CSV</button>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Compliance Flags</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="complianceStatusFilter" class="input-dark" style="width:160px;height:34px;padding:6px 10px;">
+                  <option value="">All statuses</option>
+                  <option value="open">Open</option>
+                  <option value="in_review">In Review</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="dismissed">Dismissed</option>
+                </select>
+                <button id="complianceReloadBtn" class="btn-secondary btn-sm">Reload</button>
+              </div>
+            </div>
+            <div id="complianceFlagsList" style="padding:8px 16px;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── SETTINGS ── -->
+      <section class="admin-panel hidden" data-panel="settings">
+        <div class="panel-card">
+          <div class="panel-card-header"><span class="panel-card-title">Platform Settings</span></div>
+          <div class="panel-card-body">
+            <form id="platformSettingsForm" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+              <div><label class="input-label">Site Name</label><input name="siteName" class="input-dark" placeholder="Bitegit" /></div>
+              <div><label class="input-label">Logo URL</label><input name="logoUrl" class="input-dark" placeholder="https://..." /></div>
+              <div><label class="input-label">Announcement Banner</label><input name="announcementBanner" class="input-dark" placeholder="Banner text..." /></div>
+              <div><label class="input-label">Referral Commission %</label><input name="referralCommissionPercent" type="number" step="0.01" class="input-dark" placeholder="5" /></div>
+              <div><label class="input-label">Signup Bonus (USDT)</label><input name="signupBonusUsdt" type="number" step="0.01" class="input-dark" placeholder="0" /></div>
+              <div><label class="input-label">SMTP Host</label><input name="smtpHost" class="input-dark" placeholder="smtp.gmail.com" /></div>
+              <div><label class="input-label">SMTP Port</label><input name="smtpPort" type="number" class="input-dark" placeholder="587" /></div>
+              <div><label class="input-label">SMTP Username</label><input name="smtpUser" class="input-dark" placeholder="user@gmail.com" /></div>
+              <div><label class="input-label">Maker Fee</label><input name="makerFee" type="number" step="0.0001" class="input-dark" placeholder="0.001" /></div>
+              <div><label class="input-label">Taker Fee</label><input name="takerFee" type="number" step="0.0001" class="input-dark" placeholder="0.001" /></div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="maintenanceMode" /> Maintenance Mode</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="spotEnabled" checked /> Spot Enabled</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="p2pEnabled" checked /> P2P Enabled</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="walletEnabled" checked /> Wallet Enabled</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="referralsEnabled" checked /> Referrals Enabled</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="supportEnabled" checked /> Support Enabled</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="smtpSecure" /> SMTP Secure</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" name="requireKycBeforeWithdrawal" checked /> KYC Required for Withdrawal</label>
+              </div>
+              <button type="submit" class="btn-primary" style="grid-column:1/-1;max-width:240px;">Save Settings</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── MONITORING ── -->
+      <section class="admin-panel hidden" data-panel="monitoring">
+        <div class="stat-grid" id="monitoringCards"></div>
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <span class="panel-card-title">API Request Logs</span>
+            <button id="monitoringReloadBtn" class="btn-secondary btn-sm">Reload</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr>
+                <th class="admin-th">Time</th><th class="admin-th">Module</th>
+                <th class="admin-th">Action</th><th class="admin-th">Method</th>
+                <th class="admin-th">Status</th><th class="admin-th">Duration</th>
+              </tr></thead>
+              <tbody id="monitoringApiLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── AUDIT LOGS ── -->
+      <section class="admin-panel hidden" data-panel="audit">
+        <div class="panel-card" style="margin-bottom:16px;">
+          <div class="panel-card-body">
+            <div class="audit-filters-grid">
+              <div>
+                <label class="input-label">Category</label>
+                <select id="auditCategoryFilter" class="input-dark">
+                  <option value="">All Categories</option>
+                  <option value="auth">Auth</option>
+                  <option value="wallet">Wallet</option>
+                  <option value="admin">Admin</option>
+                  <option value="kyc">KYC</option>
+                  <option value="order">Order</option>
+                </select>
+              </div>
+              <div>
+                <label class="input-label">Status</label>
+                <select id="auditStatusFilter" class="input-dark">
+                  <option value="">All Statuses</option>
+                  <option value="success">Success</option>
+                  <option value="failure">Failure</option>
+                  <option value="attempt">Attempt</option>
+                </select>
+              </div>
+              <div>
+                <label class="input-label">Action</label>
+                <input id="auditActionFilter" class="input-dark" placeholder="login, balance_adjusted..." />
+              </div>
+              <div>
+                <label class="input-label">Search</label>
+                <input id="auditSearchInput" class="input-dark" placeholder="request ID, entity, log ID..." />
+              </div>
+            </div>
+            <div class="audit-toolbar">
+              <div id="auditCount" style="font-size:12px;color:var(--text-2);">Loading audit trail...</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="auditApplyFiltersBtn" class="btn-primary btn-sm">Apply Filters</button>
+                <button id="auditResetFiltersBtn" class="btn-ghost btn-sm">Reset</button>
+                <button id="auditReloadBtn" class="btn-secondary btn-sm">Reload</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-grid" id="auditCards"></div>
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <span class="panel-card-title">Audit Trail</span>
+            <div style="font-size:11px;color:var(--text-2);">Immutable admin-visible write trail</div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr>
+                <th class="admin-th">Time</th>
+                <th class="admin-th">Category</th>
+                <th class="admin-th">Action</th>
+                <th class="admin-th">Actor</th>
+                <th class="admin-th">Target</th>
+                <th class="admin-th">Status</th>
+                <th class="admin-th">Entity</th>
+                <th class="admin-th">Request</th>
+                <th class="admin-th">Details</th>
+              </tr></thead>
+              <tbody id="auditLogsBody"></tbody>
+            </table>
+          </div>
+          <div class="audit-pagination">
+            <button id="auditPrevPageBtn" class="btn-secondary btn-sm">Previous</button>
+            <div id="auditPageInfo" style="font-size:12px;color:var(--text-2);">Page 1</div>
+            <button id="auditNextPageBtn" class="btn-secondary btn-sm">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── ADMIN USERS ── -->
+      <section class="admin-panel hidden" data-panel="adminusers">
+        <div style="display:grid;gap:16px;grid-template-columns:340px 1fr;">
+          <div class="panel-card">
+            <div class="panel-card-header"><span class="panel-card-title">Create Admin</span></div>
+            <div class="panel-card-body">
+              <form id="createAdminForm" style="display:flex;flex-direction:column;gap:10px;">
+                <div><label class="input-label">Email</label><input name="email" type="email" class="input-dark" placeholder="admin@example.com" required /></div>
+                <div><label class="input-label">Username</label><input name="username" class="input-dark" placeholder="adminuser" required /></div>
+                <div><label class="input-label">Password</label><input name="password" type="password" class="input-dark" placeholder="Min 10 characters" required /></div>
+                <div><label class="input-label">Role</label>
+                  <select name="role" class="input-dark">
+                    <option value="SUPPORT_ADMIN">Support Admin</option>
+                    <option value="FINANCE_ADMIN">Finance Admin</option>
+                    <option value="COMPLIANCE_ADMIN">Compliance Admin</option>
+                    <option value="SUPER_ADMIN">Super Admin</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn-primary">Create Admin Account</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <span class="panel-card-title">Admin Accounts</span>
+              <button id="adminUsersReloadBtn" class="btn-secondary btn-sm">Reload</button>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr>
+                  <th class="admin-th">Email</th><th class="admin-th">Username</th>
+                  <th class="admin-th">Role</th><th class="admin-th">Status</th>
+                  <th class="admin-th">2FA</th><th class="admin-th">Last Login</th>
+                  <th class="admin-th">Actions</th>
+                </tr></thead>
+                <tbody id="adminUsersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /admin-body -->
+  </div><!-- /admin-main -->
+</div><!-- /admin-layout -->
+
+<!-- ══════════ KYC DOCUMENT MODAL ══════════ -->
+<div id="kycDocModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">KYC Documents</div>
+        <div id="kycDocModalMeta" style="font-size:12px;color:var(--text-2);margin-top:3px;"></div>
+      </div>
+      <button id="kycDocModalClose" class="btn-secondary btn-sm">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;gap:16px;grid-template-columns:1fr 1fr;">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-2);margin-bottom:8px;">Aadhaar Front</div>
+          <div id="kycDocAadhaarContainer" style="border-radius:10px;border:1px solid var(--border);background:var(--bg-input);min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;"></div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-2);margin-bottom:8px;">Selfie with Document</div>
+          <div id="kycDocSelfieContainer" style="border-radius:10px;border:1px solid var(--border);background:var(--bg-input);min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;"></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding:12px;background:var(--bg-card2);border-radius:8px;display:flex;gap:20px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--text-2);">Status: <strong id="kycDocStatus" style="color:var(--text-1);">-</strong></span>
+        <span style="font-size:12px;color:var(--text-2);">Aadhaar: <strong id="kycDocAadhaar" style="color:var(--text-1);font-family:monospace;">-</strong></span>
+      </div>
+      <div id="kycDocActions" style="display:flex;gap:8px;margin-top:14px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     USER PROFILE DRAWER
+     ═══════════════════════════════════════════ -->
+<div id="userProfileOverlay" class="hidden" style="position:fixed;top:0;left:0;right:560px;bottom:0;background:rgba(0,0,0,0.65);z-index:10000;"></div>
+
+<aside id="userProfileDrawer" style="position:fixed;top:0;right:-580px;width:560px;max-width:100vw;height:100vh;background:var(--bg-sidebar);border-left:1px solid var(--border);z-index:10001;display:flex;flex-direction:column;transition:right 0.3s cubic-bezier(.4,0,.2,1);overflow:hidden;">
+
+  <!-- Drawer Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg-card);">
+    <div>
+      <div style="font-size:15px;font-weight:700;color:var(--text-1);" id="upEmail">User Profile</div>
+      <div style="font-size:11px;color:var(--accent);font-family:monospace;margin-top:3px;" id="upUserId">-</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="upStatusBadge"></span>
+      <button id="upCloseBtn" style="background:none;border:none;color:var(--text-2);cursor:pointer;font-size:22px;line-height:1;padding:4px 8px;">✕</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div id="upTabBar" style="display:flex;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg-card);overflow-x:auto;">
+    <button class="up-tab active" data-up-tab="overview">Overview</button>
+    <button class="up-tab" data-up-tab="balance">Balance</button>
+    <button class="up-tab" data-up-tab="kyc">KYC</button>
+    <button class="up-tab" data-up-tab="logins">Login History</button>
+    <button class="up-tab" data-up-tab="devices">Devices</button>
+    <button class="up-tab" data-up-tab="actions" style="color:var(--red);">Actions</button>
+  </div>
+
+  <!-- Tab Body -->
+  <div style="flex:1;overflow-y:auto;padding:16px 18px;">
+
+    <!-- OVERVIEW -->
+    <div id="upTab-overview" class="up-tab-panel">
+      <div id="upOverviewContent"><div style="color:var(--text-2);text-align:center;padding:30px;">Loading…</div></div>
+    </div>
+
+    <!-- BALANCE -->
+    <div id="upTab-balance" class="up-tab-panel hidden">
+      <div id="upBalanceContent"><div style="color:var(--text-2);text-align:center;padding:30px;">Loading…</div></div>
+    </div>
+
+    <!-- KYC -->
+    <div id="upTab-kyc" class="up-tab-panel hidden">
+      <div id="upKycContent"><div style="color:var(--text-2);text-align:center;padding:30px;">Loading…</div></div>
+    </div>
+
+    <!-- LOGIN HISTORY -->
+    <div id="upTab-logins" class="up-tab-panel hidden">
+      <div id="upLoginsContent"><div style="color:var(--text-2);text-align:center;padding:30px;">Loading…</div></div>
+    </div>
+
+    <!-- DEVICES -->
+    <div id="upTab-devices" class="up-tab-panel hidden">
+      <div id="upDevicesContent"><div style="color:var(--text-2);text-align:center;padding:30px;">Loading…</div></div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div id="upTab-actions" class="up-tab-panel hidden">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+
+        <div style="font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:1px;">Account Control</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="btn-secondary" onclick="upAction('freeze')" style="padding:11px;gap:6px;display:flex;align-items:center;justify-content:center;">🔒 Freeze Account</button>
+          <button class="btn-secondary" onclick="upAction('unfreeze')" style="padding:11px;gap:6px;display:flex;align-items:center;justify-content:center;">🔓 Unfreeze Account</button>
+          <button class="btn-danger"    onclick="upAction('ban')"     style="padding:11px;gap:6px;display:flex;align-items:center;justify-content:center;">🚫 Ban User</button>
+          <button class="btn-secondary" onclick="upAction('force-logout')" style="padding:11px;gap:6px;display:flex;align-items:center;justify-content:center;">↩ Force Logout</button>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:14px;">
+          <div style="font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Balance Adjustment</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:8px;">
+              <select id="upAdjustType" class="input-dark" style="width:130px;height:36px;padding:4px 10px;font-size:12px;">
+                <option value="ADD">➕ Add</option>
+                <option value="SUBTRACT">➖ Subtract</option>
+              </select>
+              <input id="upAdjustAmount" class="input-dark" type="number" min="0" step="0.0001" placeholder="Amount (USDT)" style="flex:1;height:36px;" />
+            </div>
+            <input id="upAdjustReason" class="input-dark" placeholder="Reason for adjustment…" style="height:36px;" />
+            <button class="btn-primary" onclick="upAction('adjust')" style="padding:11px;">✅ Apply Adjustment</button>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:14px;">
+          <div style="font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Reset Password</div>
+          <div style="display:flex;gap:8px;">
+            <input id="upNewPassword" class="input-dark" type="text" placeholder="New password (min 8 chars)" style="flex:1;height:36px;" />
+            <button class="btn-danger" onclick="upAction('reset')" style="padding:10px 16px;">Reset</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</aside>
+
+<div id="auditDetailModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:980px;">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Audit Log Detail</div>
+        <div id="auditDetailMeta" style="font-size:12px;color:var(--text-2);margin-top:3px;"></div>
+      </div>
+      <button id="auditDetailCloseBtn" class="btn-secondary btn-sm">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="audit-detail-grid" id="auditDetailSummary"></div>
+      <div class="panel-card" style="margin-bottom:16px;">
+        <div class="panel-card-header"><span class="panel-card-title">Request Context</span></div>
+        <div class="panel-card-body">
+          <div class="audit-kv-grid">
+            <div class="audit-kv-item"><span class="audit-kv-label">Log ID</span><span class="audit-kv-value" id="auditDetailId">-</span></div>
+            <div class="audit-kv-item"><span class="audit-kv-label">Request ID</span><span class="audit-kv-value" id="auditDetailRequestId">-</span></div>
+            <div class="audit-kv-item"><span class="audit-kv-label">IP Address</span><span class="audit-kv-value" id="auditDetailIp">-</span></div>
+            <div class="audit-kv-item"><span class="audit-kv-label">User Agent</span><span class="audit-kv-value audit-wrap" id="auditDetailUserAgent">-</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-header"><span class="panel-card-title">Metadata</span></div>
+        <div class="panel-card-body">
+          <pre id="auditDetailMetadata" class="audit-json-block">Loading...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/admin-dashboard.js"></script>
+</body>
+</html>

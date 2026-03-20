@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    container_name: bitegit-backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - HD_MNEMONIC=${HD_MNEMONIC}
+      - TRON_API_KEY=${TRON_API_KEY}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM=${SMTP_FROM}
+      - BSC_RPC_URL=${BSC_RPC_URL}
+      - USDT_BEP20_CONTRACT=${USDT_BEP20_CONTRACT}
+      - FRONTEND_URL=${FRONTEND_URL}
+      - ADMIN_TOKEN=${ADMIN_TOKEN}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      - redis
+    networks:
+      - bitegit-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: bitegit-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - bitegit-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: bitegit-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      - backend
+    networks:
+      - bitegit-network
+
+volumes:
+  uploads:
+  redis-data:
+
+networks:
+  bitegit-network:
+    driver: bridge

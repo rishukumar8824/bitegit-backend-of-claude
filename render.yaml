@@ -2,25 +2,50 @@ services:
   - type: web
     name: bitegit-backend
     runtime: node
+    region: singapore
+    plan: starter
     buildCommand: npm install && npx prisma generate && npm run build
-    startCommand: npm start
+    startCommand: npx prisma migrate deploy && node dist/server.js
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 3000
+        value: 10000
+      - key: USE_REAL_FEED
+        value: "true"
       - key: DATABASE_URL
         fromDatabase:
           name: bitegit-db
           property: connectionString
       - key: REDIS_URL
-        sync: false
+        sync: false          # set manually in dashboard
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      - key: JWT_ACCESS_EXPIRES
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES
+        value: 30d
+      - key: TRON_FULL_HOST
+        value: https://api.trongrid.io
+      - key: USDT_TRC20_CONTRACT
+        value: TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t
+      # ⚠️ Set these manually as secrets in Render dashboard:
+      # TRON_API_KEY       — from trongrid.io
+      # HD_MNEMONIC        — your 24-word HD wallet seed (NEVER commit this)
+      # SMTP_HOST          — e.g. smtp.gmail.com
+      # SMTP_PORT          — 587
+      # SMTP_USER          — your email
+      # SMTP_PASS          — app password
+      # SMTP_FROM          — BITEGIT <noreply@bitegit.com>
+      # FRONTEND_URL       — https://your-frontend.com
+      # EXCHANGE_FEE_USER_ID — a UUID for fee collection wallet
 
 databases:
   - name: bitegit-db
     databaseName: bitegit
     user: bitegit
+    plan: starter
+    region: singapore

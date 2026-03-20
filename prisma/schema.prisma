@@ -22,6 +22,7 @@ model User {
   referralCode     String?   @unique
   referredById     String?
   antiPhishing     String?
+  role             String    @default("user")  // "user" | "admin" | "superadmin"
   status           String    @default("active")
   suspensionReason String?
   suspendedUntil   DateTime?
@@ -35,7 +36,38 @@ model User {
   loginHistory  LoginHistory[]
   kycSubmissions KycSubmission[]
   orders        Order[]
+  fills         Fill[]
   positions     Position[]
+  walletAccounts WalletAccount[]
+  deposits       Deposit[]
+  withdrawals    Withdrawal[]
+  notifications  Notification[]
+  auditLogsActed AuditLog[]      @relation("AuditActor")
+  auditLogsTargeted AuditLog[]   @relation("AuditTarget")
+  pushTokens     PushToken[]
+  priceAlerts    PriceAlert[]
+  supportConversations SupportConversation[]
+  whitelistAddresses WhitelistAddress[]
+  ledgerEntries  LedgerEntry[]
+  copyTraderProfile CopyTraderProfile?
+  copyFollowers   CopyFollow[]        @relation("CopyFollower")
+  copyFollowing   CopyFollow[]        @relation("CopyTrader")
+  copyMasterTrades CopyTrade[]        @relation("CopyTradeMaster")
+  copyFollowerTrades CopyTrade[]      @relation("CopyTradeFollower")
+  earnPositions  EarnPosition[]
+  earnPayouts    EarnPayout[]
+  referralCommissionsEarned    ReferralCommission[]   @relation("ReferralCommissionReferrer")
+  referralCommissionsGenerated ReferralCommission[]   @relation("ReferralCommissionReferred")
+  launchpadSubscriptions       LaunchpadSubscription[]
+  competitionEntries           CompetitionEntry[]
+  p2pAds            P2pAd[]
+  p2pBuyOrders      P2pOrder[]          @relation("P2pBuyer")
+  p2pSellOrders     P2pOrder[]          @relation("P2pSeller")
+  p2pMessages       P2pMessage[]
+  p2pDisputes       P2pDispute[]        @relation("DisputeRaiser")
+  p2pPaymentMethods P2pPaymentMethod[]
+  ratingsGiven      P2pRating[]         @relation("RatingGiver")
+  ratingsReceived   P2pRating[]         @relation("RatingReceiver")
 
   @@map("users")
 }
@@ -102,6 +134,10 @@ model KycSubmission {
   dob             DateTime?
   country         String?
   idNumber        String?
+  aiFaceMatchScore Float?
+  aiFaceMatchStatus String?
+  aiFaceMatchSummary String?
+  aiReviewedAt     DateTime?
   reviewerId      String?
   rejectionReason String?
   rejectionNote   String?
@@ -150,15 +186,18 @@ model Fill {
   orderId     String
   userId      String
   symbol      String
-  price       Decimal
-  qty         Decimal
-  fee         Decimal
+  side        Int      @default(0)
+  price       Decimal  @db.Decimal(36, 18)
+  qty         Decimal  @db.Decimal(36, 18)
+  quoteQty    Decimal  @db.Decimal(36, 18) @default(0)
+  fee         Decimal  @db.Decimal(36, 18)
   feeCurrency String
-  role        Int
-  tradeId     String
+  role        Int      // 0=maker 1=taker
+  tradeId     String   @default("")
   createdAt   DateTime @default(now())
 
   order Order @relation(fields: [orderId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
 
   @@map("fills")
 }
@@ -185,4 +224,820 @@ model Position {
 
   @@unique([userId, symbol])
   @@map("positions")
+}
+
+// ─── Wallet System ──────────────────────────────────────────────────────────
+
+model WalletAccount {
+  id         String   @id @default(uuid())
+  userId     String
+  currency   String   // "USDT", "TRX", "BTC", etc.
+  network    String   // "TRC20", "ERC20", "BEP20", etc.
+  address    String   @unique
+  hdIndex    Int      // BIP44 derivation index
+  balance    Decimal  @default(0) @db.Decimal(36, 18)
+  frozen     Decimal  @default(0) @db.Decimal(36, 18)  // locked in orders/withdrawals
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id])
+  deposits    Deposit[]
+  withdrawals Withdrawal[]
+  earnPositions EarnPosition[]
+  launchpadSubscriptions LaunchpadSubscription[]
+
+  @@unique([userId, currency, network])
+  @@map("wallet_accounts")
+}
+
+model Deposit {
+  id              String   @id @default(uuid())
+  userId          String
+  walletAccountId String
+  currency        String
+  network         String
+  txHash          String   @unique
+  fromAddress     String?
+  toAddress       String
+  amount          Decimal  @db.Decimal(36, 18)
+  fee             Decimal  @default(0) @db.Decimal(36, 18)
+  confirmations   Int      @default(0)
+  requiredConfs   Int      @default(1)
+  status          String   @default("pending")  // pending | confirming | credited | failed
+  creditedAt      DateTime?
+  blockNumber     Int?
+  blockTime       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id])
+  walletAccount WalletAccount @relation(fields: [walletAccountId], references: [id])
+  ledgerEntries LedgerEntry[]
+
+  @@map("deposits")
+}
+
+model Withdrawal {
+  id              String   @id @default(uuid())
+  userId          String
+  walletAccountId String
+  currency        String
+  network         String
+  toAddress       String
+  amount          Decimal  @db.Decimal(36, 18)
+  fee             Decimal  @db.Decimal(36, 18)
+  netAmount       Decimal  @db.Decimal(36, 18)   // amount - fee
+  riskScore       Int      @default(0)
+  riskLevel       String?
+  riskReasons     Json     @default("[]")
+  reviewRequired  Boolean  @default(false)
+  txHash          String?
+  status          String   @default("pending")   // pending | approved | processing | broadcast | confirmed | failed | cancelled
+  whitelistId     String?
+  adminNote       String?
+  rejectionReason String?
+  retryCount      Int      @default(0)
+  lastError       String?
+  requestedAt     DateTime @default(now())
+  processedAt     DateTime?
+  confirmedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user          User               @relation(fields: [userId], references: [id])
+  walletAccount WalletAccount      @relation(fields: [walletAccountId], references: [id])
+  whitelist     WhitelistAddress?  @relation(fields: [whitelistId], references: [id])
+  ledgerEntries LedgerEntry[]
+
+  @@map("withdrawals")
+}
+
+model WhitelistAddress {
+  id        String   @id @default(uuid())
+  userId    String
+  currency  String
+  network   String
+  address   String
+  label     String?
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id])
+  withdrawals Withdrawal[]
+
+  @@unique([userId, currency, network, address])
+  @@map("whitelist_addresses")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String   // deposit_detected | deposit_credited | withdrawal_approved | etc.
+  title     String
+  message   String
+  data      Json     @default("{}")
+  read      Boolean  @default(false)
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorUserId  String?
+  targetUserId String?
+  actorRole    String?
+  category     String
+  action       String
+  status       String   @default("success")
+  entityType   String?
+  entityId     String?
+  ipAddress    String?
+  userAgent    String?
+  requestId    String?
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  actorUser  User? @relation("AuditActor", fields: [actorUserId], references: [id])
+  targetUser User? @relation("AuditTarget", fields: [targetUserId], references: [id])
+
+  @@index([category, createdAt])
+  @@index([action, createdAt])
+  @@index([status, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@map("audit_logs")
+}
+
+model RiskConfig {
+  id                    String   @id @default("default")
+  maxLeverage           Int      @default(100)
+  maxWithdrawalAmount   Decimal  @default(50000) @db.Decimal(36, 18)
+  minWithdrawalAmount   Decimal  @default(10) @db.Decimal(36, 18)
+  amlRiskThreshold      Int      @default(75)
+  velocityWindowMinutes Int      @default(60)
+  velocityMaxWithdrawals Int     @default(5)
+  autoBlockHighRiskIps  Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("risk_config")
+}
+
+model BlockedIp {
+  id              String   @id @default(uuid())
+  ipAddress       String   @unique
+  reason          String?
+  active          Boolean  @default(true)
+  blockedByUserId String?
+  expiresAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([active, createdAt])
+  @@map("blocked_ips")
+}
+
+model BlockedCountry {
+  id              String   @id @default(uuid())
+  countryCode     String   @unique
+  countryName     String?
+  reason          String?
+  active          Boolean  @default(true)
+  blockedByUserId String?
+  expiresAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([active, createdAt])
+  @@map("blocked_countries")
+}
+
+model AdminAllowedIp {
+  id              String   @id @default(uuid())
+  ipAddress       String   @unique
+  label           String?
+  note            String?
+  active          Boolean  @default(true)
+  createdByUserId String?
+  expiresAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([active, createdAt])
+  @@map("admin_allowed_ips")
+}
+
+model SecurityEvent {
+  id               String   @id @default(uuid())
+  userId           String?
+  type             String
+  severity         String
+  status           String   @default("open")
+  riskScore        Int      @default(0)
+  title            String?
+  reason           String?
+  ipAddress        String?
+  entityType       String?
+  entityId         String?
+  metadata         Json     @default("{}")
+  reviewedByUserId String?
+  reviewNote       String?
+  reviewedAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status, severity, createdAt])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("security_events")
+}
+
+model ComplianceFlag {
+  id                String   @id @default(uuid())
+  userId            String?
+  type              String
+  severity          String
+  status            String   @default("open")
+  source            String   @default("manual")
+  reason            String
+  entityType        String?
+  entityId          String?
+  metadata          Json     @default("{}")
+  linkedEventId     String?
+  createdByUserId   String?
+  reviewedByUserId  String?
+  reviewNote        String?
+  reviewedAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([status, severity, createdAt])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("compliance_flags")
+}
+
+model ApiRequestLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  role       String?
+  method     String
+  path       String
+  module     String?
+  action     String?
+  statusCode Int
+  durationMs Int
+  ipAddress  String?
+  requestId  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([module, createdAt])
+  @@index([statusCode, createdAt])
+  @@map("api_request_logs")
+}
+
+model PushToken {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  platform   String
+  active     Boolean  @default(true)
+  lastUsedAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, active])
+  @@map("push_tokens")
+}
+
+model PriceAlert {
+  id            String   @id @default(uuid())
+  userId        String
+  symbol        String
+  direction     String
+  targetPrice   Decimal  @db.Decimal(36, 18)
+  lastKnownPrice Decimal? @db.Decimal(36, 18)
+  triggerPrice  Decimal? @db.Decimal(36, 18)
+  enabled       Boolean  @default(true)
+  repeat        Boolean  @default(false)
+  notifPush     Boolean  @default(true)
+  notifEmail    Boolean  @default(false)
+  notifSms      Boolean  @default(false)
+  status        String   @default("active")
+  triggeredAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, status, enabled])
+  @@index([symbol, enabled])
+  @@map("price_alerts")
+}
+
+model LedgerEntry {
+  id           String   @id @default(uuid())
+  userId       String
+  currency     String
+  type         String   // deposit | withdrawal | trade_fee | trade_buy | trade_sell | transfer_in | transfer_out | funding | liquidation
+  amount       Decimal  @db.Decimal(36, 18)  // positive = credit, negative = debit
+  balanceBefore Decimal @db.Decimal(36, 18)
+  balanceAfter Decimal  @db.Decimal(36, 18)
+  refType      String?  // "deposit" | "withdrawal" | "order" | "fill"
+  refId        String?  // foreign ID
+  depositId    String?
+  withdrawalId String?
+  note         String?
+  createdAt    DateTime @default(now())
+
+  user       User        @relation(fields: [userId], references: [id])
+  deposit    Deposit?    @relation(fields: [depositId], references: [id])
+  withdrawal Withdrawal? @relation(fields: [withdrawalId], references: [id])
+
+  @@map("ledger_entries")
+}
+
+model ReferralCommission {
+  id             String   @id @default(uuid())
+  referrerId     String
+  referredUserId String
+  fillId         String?
+  currency       String
+  marketType     String   @default("Spot")
+  symbol         String?
+  feeAmount      Decimal  @db.Decimal(36, 18)
+  commissionRate Decimal  @db.Decimal(10, 4)
+  amount         Decimal  @db.Decimal(36, 18)
+  note           String?
+  createdAt      DateTime @default(now())
+
+  referrer     User @relation("ReferralCommissionReferrer", fields: [referrerId], references: [id])
+  referredUser User @relation("ReferralCommissionReferred", fields: [referredUserId], references: [id])
+
+  @@unique([fillId, referrerId])
+  @@index([referrerId, createdAt])
+  @@index([referredUserId, createdAt])
+  @@map("referral_commissions")
+}
+
+model CopyTraderProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  displayName    String
+  avatarUrl      String?
+  bio            String?
+  strategy       String?
+  profitSharePct Decimal  @default(8) @db.Decimal(6, 2)
+  minCopyAmount  Decimal  @default(25) @db.Decimal(20, 8)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("copy_trader_profiles")
+}
+
+model CopyFollow {
+  id          String   @id @default(uuid())
+  traderId    String
+  followerId  String
+  mode        String   @default("fixed") // fixed | ratio
+  fixedAmount Decimal  @default(50) @db.Decimal(20, 8)
+  copyRatio   Decimal  @default(1) @db.Decimal(10, 4)
+  maxPerTrade Decimal? @db.Decimal(20, 8)
+  status      String   @default("active") // active | paused | stopped
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  trader   User        @relation("CopyTrader", fields: [traderId], references: [id])
+  follower User        @relation("CopyFollower", fields: [followerId], references: [id])
+  trades   CopyTrade[]
+
+  @@unique([traderId, followerId])
+  @@index([followerId, status])
+  @@index([traderId, status])
+  @@map("copy_follows")
+}
+
+model CopyTrade {
+  id             String   @id @default(uuid())
+  followId       String
+  traderId       String
+  followerId     String
+  masterOrderId  String
+  followerOrderId String?
+  symbol         String
+  side           Int
+  type           Int
+  masterQty      Decimal  @db.Decimal(36, 18)
+  followerQty    Decimal  @db.Decimal(36, 18)
+  requestedPrice Decimal? @db.Decimal(36, 18)
+  status         String   @default("queued") // queued | open | partial | filled | cancelled | failed | skipped
+  failureReason  String?
+  copiedAt       DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  follow    CopyFollow @relation(fields: [followId], references: [id])
+  trader    User       @relation("CopyTradeMaster", fields: [traderId], references: [id])
+  follower  User       @relation("CopyTradeFollower", fields: [followerId], references: [id])
+
+  @@unique([followId, masterOrderId])
+  @@index([followerId, copiedAt])
+  @@index([traderId, copiedAt])
+  @@map("copy_trades")
+}
+
+model EarnPosition {
+  id               String   @id @default(uuid())
+  userId           String
+  walletAccountId  String
+  productCode      String
+  productName      String
+  currency         String
+  network          String
+  type             String   // flexible | fixed | staking
+  amount           Decimal  @db.Decimal(36, 18)
+  apy              Decimal  @db.Decimal(10, 4)
+  lockDays         Int?
+  status           String   @default("active") // active | matured | unstaked
+  startedAt        DateTime @default(now())
+  lockEndsAt       DateTime?
+  nextPayoutAt     DateTime
+  lastPayoutAt     DateTime?
+  totalRewardsPaid Decimal  @default(0) @db.Decimal(36, 18)
+  unstakedAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id])
+  walletAccount WalletAccount @relation(fields: [walletAccountId], references: [id])
+  payouts       EarnPayout[]
+
+  @@index([userId, status])
+  @@index([status, nextPayoutAt])
+  @@map("earn_positions")
+}
+
+model EarnPayout {
+  id           String   @id @default(uuid())
+  positionId   String
+  userId       String
+  currency     String
+  amount       Decimal  @db.Decimal(36, 18)
+  payoutDay    String
+  createdAt    DateTime @default(now())
+
+  position EarnPosition @relation(fields: [positionId], references: [id])
+  user     User         @relation(fields: [userId], references: [id])
+
+  @@unique([positionId, payoutDay])
+  @@index([userId, payoutDay])
+  @@map("earn_payouts")
+}
+
+model LaunchpadProject {
+  id                  String   @id @default(uuid())
+  slug                String   @unique
+  tokenSymbol         String
+  tokenName           String
+  description         String
+  salePrice           Decimal  @db.Decimal(20, 8)
+  listingPrice        Decimal? @db.Decimal(20, 8)
+  totalRaiseTarget    Decimal  @db.Decimal(36, 18)
+  raisedAmount        Decimal  @default(0) @db.Decimal(36, 18)
+  hardCap             Decimal  @db.Decimal(36, 18)
+  softCap             Decimal  @db.Decimal(36, 18)
+  totalAllocation     Decimal  @db.Decimal(36, 18)
+  minSubscription     Decimal  @default(50) @db.Decimal(36, 18)
+  maxSubscription     Decimal  @default(10000) @db.Decimal(36, 18)
+  requiredVipLevel    Int      @default(0)
+  requiredKycLevel    Int      @default(1)
+  requiredHoldCurrency String?
+  requiredHoldAmount  Decimal? @db.Decimal(36, 18)
+  bannerColor         String?
+  subscriptionStartsAt DateTime
+  subscriptionEndsAt  DateTime
+  distributionAt      DateTime?
+  status              String   @default("upcoming")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  subscriptions LaunchpadSubscription[]
+
+  @@index([status, subscriptionStartsAt])
+  @@map("launchpad_projects")
+}
+
+model LaunchpadSubscription {
+  id              String   @id @default(uuid())
+  projectId       String
+  userId          String
+  walletAccountId String
+  amount          Decimal  @db.Decimal(36, 18)
+  tokenAllocation Decimal  @db.Decimal(36, 18)
+  status          String   @default("subscribed")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  project       LaunchpadProject @relation(fields: [projectId], references: [id])
+  user          User            @relation(fields: [userId], references: [id])
+  walletAccount WalletAccount   @relation(fields: [walletAccountId], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([userId, createdAt])
+  @@map("launchpad_subscriptions")
+}
+
+model TradingCompetition {
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  name          String
+  description   String
+  marketScope   String   @default("spot")
+  prizePool     Decimal  @db.Decimal(36, 18)
+  rewardCurrency String  @default("USDT")
+  status        String   @default("upcoming")
+  startsAt      DateTime
+  endsAt        DateTime
+  rules         Json     @default("[]")
+  bannerTitle   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  entries CompetitionEntry[]
+
+  @@index([status, startsAt])
+  @@map("trading_competitions")
+}
+
+model CompetitionEntry {
+  id            String   @id @default(uuid())
+  competitionId String
+  userId        String
+  nickname      String?
+  joinedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  competition TradingCompetition @relation(fields: [competitionId], references: [id])
+  user        User               @relation(fields: [userId], references: [id])
+
+  @@unique([competitionId, userId])
+  @@index([userId, joinedAt])
+  @@map("competition_entries")
+}
+
+// ─── Network Config ───────────────────────────────────────────────────────────
+
+model NetworkConfig {
+  id            String   @id @default(uuid())
+  network       String   @unique  // "TRC20" | "ERC20" | "BEP20"
+  enabled       Boolean  @default(true)
+  minDeposit    Decimal  @default(1)    @db.Decimal(20, 8)
+  minWithdraw   Decimal  @default(5)    @db.Decimal(20, 8)
+  withdrawFee   Decimal  @default(1)    @db.Decimal(20, 8)
+  requiredConfs Int      @default(12)
+  rpcUrl        String?  // override RPC per network (optional)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("network_configs")
+}
+
+// ─── P2P Trading ─────────────────────────────────────────────────────────────
+
+model P2pAd {
+  id              String   @id @default(uuid())
+  userId          String
+  type            String   // "BUY" | "SELL"  — ad owner wants to BUY or SELL crypto
+  currency        String   // "USDT", "BTC", etc.
+  fiatCurrency    String   // "INR", "USD", "NGN", etc.
+  price           Decimal  @db.Decimal(20, 6)   // price per 1 unit of crypto in fiat
+  priceType       String   @default("FIXED")     // "FIXED" | "FLOATING" (% above/below market)
+  floatMargin     Decimal? @db.Decimal(10, 4)    // e.g. 1.02 = 2% above market
+  minAmount       Decimal  @db.Decimal(20, 6)    // min trade in fiat
+  maxAmount       Decimal  @db.Decimal(20, 6)    // max trade in fiat
+  totalAmount     Decimal  @db.Decimal(36, 18)   // total crypto available
+  availableAmount Decimal  @db.Decimal(36, 18)   // remaining after open orders
+  paymentMethods  String[]                        // ["UPI", "IMPS", "Bank Transfer", "Paytm"]
+  paymentWindow   Int      @default(15)           // minutes buyer has to pay
+  terms           String?                         // ad-specific terms
+  autoReply       String?                         // auto message to buyer
+  status          String   @default("active")     // "active" | "paused" | "completed" | "cancelled"
+  completedOrders Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user   User      @relation(fields: [userId], references: [id])
+  orders P2pOrder[]
+
+  @@index([type, currency, fiatCurrency, status])
+  @@map("p2p_ads")
+}
+
+model P2pOrder {
+  id            String   @id @default(uuid())
+  adId          String
+  buyerId       String    // always the one who initiates / clicks BUY or SELL
+  sellerId      String    // always the one releasing crypto
+  currency      String
+  fiatCurrency  String
+  cryptoAmount  Decimal  @db.Decimal(36, 18)
+  fiatAmount    Decimal  @db.Decimal(20, 6)
+  price         Decimal  @db.Decimal(20, 6)
+  paymentMethod String
+  paymentRef    String?   // payment UTR / reference number
+  status        String   @default("pending")
+  // pending → paid → released → completed
+  // pending → cancelled (timeout / both cancel)
+  // paid → disputed → resolved
+  escrowTxId    String?   // internal ledger ref when crypto was escrowed
+  paymentDeadline DateTime
+  paidAt        DateTime?
+  releasedAt    DateTime?
+  cancelledAt   DateTime?
+  cancelReason  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ad       P2pAd       @relation(fields: [adId], references: [id])
+  buyer    User        @relation("P2pBuyer",  fields: [buyerId],  references: [id])
+  seller   User        @relation("P2pSeller", fields: [sellerId], references: [id])
+  escrow   P2pEscrow?
+  messages P2pMessage[]
+  dispute  P2pDispute?
+  ratings  P2pRating[]
+
+  @@index([buyerId, status])
+  @@index([sellerId, status])
+  @@map("p2p_orders")
+}
+
+model P2pEscrow {
+  id                 String   @id @default(uuid())
+  orderId            String   @unique
+  network            String
+  currency           String
+  address            String   @unique
+  hdIndex            Int      @unique
+  expectedAmount     Decimal  @db.Decimal(36, 18)
+  fundedAmount       Decimal  @default(0) @db.Decimal(36, 18)
+  gasFundingTxHash   String?
+  fundingTxHash      String?
+  releaseTxHash      String?
+  refundTxHash       String?
+  buyerReleaseAddress String
+  status             String   @default("funding")
+  fundedAt           DateTime?
+  releasedAt         DateTime?
+  refundedAt         DateTime?
+  expiresAt          DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  order P2pOrder @relation(fields: [orderId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("p2p_escrows")
+}
+
+model P2pMessage {
+  id        String   @id @default(uuid())
+  orderId   String
+  senderId  String
+  message   String   @db.Text
+  msgType   String   @default("text")  // "text" | "image" | "system"
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  order  P2pOrder @relation(fields: [orderId], references: [id])
+  sender User     @relation(fields: [senderId], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("p2p_messages")
+}
+
+model P2pDispute {
+  id          String   @id @default(uuid())
+  orderId     String   @unique
+  raisedBy    String   // userId who opened dispute
+  reason      String
+  evidence    String?  @db.Text  // description / links
+  status      String   @default("open")  // "open" | "under_review" | "resolved"
+  resolution  String?
+  resolvedBy  String?  // admin userId
+  resolvedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  order  P2pOrder @relation(fields: [orderId], references: [id])
+  raiser User     @relation("DisputeRaiser",   fields: [raisedBy],   references: [id])
+
+  @@map("p2p_disputes")
+}
+
+model P2pPaymentMethod {
+  id          String   @id @default(uuid())
+  userId      String
+  type        String   // "UPI" | "IMPS" | "Bank Transfer" | "Paytm" | "PhonePe"
+  name        String   // display name e.g. "My SBI Account"
+  details     Json     // { upiId, accountNumber, ifsc, bankName, ... }
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("p2p_payment_methods")
+}
+
+// ─── P2P Rating ───────────────────────────────────────────────────────────────
+
+model P2pRating {
+  id         String   @id @default(uuid())
+  orderId    String   // which completed P2P order
+  raterId    String   // who gave the rating
+  rateeId    String   // who received the rating
+  rating     Int      // 1-5 stars
+  comment    String?  @db.Text
+  role       String   // "buyer" | "seller" — rater's role in the order
+  createdAt  DateTime @default(now())
+
+  order  P2pOrder @relation(fields: [orderId], references: [id])
+  rater  User     @relation("RatingGiver",    fields: [raterId],  references: [id])
+  ratee  User     @relation("RatingReceiver", fields: [rateeId],  references: [id])
+
+  @@unique([orderId, raterId])  // one rating per person per order
+  @@index([rateeId])
+  @@map("p2p_ratings")
+}
+
+model SupportConversation {
+  id            String   @id @default(uuid())
+  userId        String
+  subject       String?
+  category      String   @default("general")
+  priority      String   @default("medium")
+  status        String   @default("open")
+  assignedAdminId String?
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id])
+  messages SupportMessage[]
+
+  @@index([userId, status, updatedAt])
+  @@index([status, updatedAt])
+  @@map("support_conversations")
+}
+
+model SupportMessage {
+  id             String   @id @default(uuid())
+  conversationId String
+  senderId       String?
+  senderRole     String
+  content        String   @db.Text
+  createdAt      DateTime @default(now())
+
+  conversation SupportConversation @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@map("support_messages")
+}
+
+// ─── OTP Verification ─────────────────────────────────────────────────────────
+
+model OtpRecord {
+  id        String   @id @default(uuid())
+  userId    String?  // null if pre-registration
+  target    String   // phone number or email
+  type      String   // "phone_verify" | "email_verify" | "login" | "withdraw"
+  code      String   // 6-digit OTP
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([target, type])
+  @@map("otp_records")
+}
+
+// ─── Daily Withdrawal Tracker ─────────────────────────────────────────────────
+
+model WithdrawalDailyLimit {
+  id        String   @id @default(uuid())
+  userId    String
+  date      String   // "YYYY-MM-DD" UTC
+  totalUsdt Decimal  @default(0) @db.Decimal(36, 18)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@map("withdrawal_daily_limits")
 }
