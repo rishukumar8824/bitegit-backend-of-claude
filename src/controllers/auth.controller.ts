@@ -1151,3 +1151,192 @@ export const resetPassword = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, message: 'Reset failed' });
   }
 };
+
+// ─── Disable 2FA ──────────────────────────────────────────────────────────────
+export const disable2FA = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    const { twoFaCode } = req.body;
+
+    if (!twoFaCode) {
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: '2FA code is required to disable 2FA' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { totpEnabled: true, totpSecret: true },
+    });
+
+    if (!user?.totpEnabled || !user.totpSecret) {
+      return res.status(400).json({ success: false, code: 'TWO_FA_NOT_ENABLED', message: '2FA is not currently enabled' });
+    }
+
+    const verified = speakeasy.totp.verify({
+      secret: user.totpSecret,
+      encoding: 'base32',
+      token: String(twoFaCode),
+      window: 1,
+    });
+
+    if (!verified) {
+      return res.status(401).json({ success: false, code: 'INVALID_2FA_CODE', message: 'Invalid 2FA code' });
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { totpEnabled: false, totpSecret: null, backupCodes: [] },
+    });
+
+    await safeLogAuditEvent({
+      req,
+      category: 'auth',
+      action: '2fa_disabled',
+      status: 'success',
+      targetUserId: userId,
+      entityType: 'user',
+      entityId: userId,
+      metadata: { ip: getClientIp(req) },
+    });
+
+    return res.json({ success: true, message: '2FA has been disabled. We recommend enabling it again for account security.' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Failed to disable 2FA' });
+  }
+};
+
+// ─── Set Anti-Phishing Code ───────────────────────────────────────────────────
+export const setAntiPhishing = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    const { phrase } = req.body;
+
+    if (!phrase || typeof phrase !== 'string') {
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'Anti-phishing phrase is required' });
+    }
+    const cleaned = phrase.trim().replace(/[^A-Za-z0-9]/g, '');
+    if (!cleaned || cleaned.length < 4 || cleaned.length > 20) {
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'Anti-phishing code must be 4–20 alphanumeric characters' });
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { antiPhishing: cleaned },
+    });
+
+    await safeLogAuditEvent({
+      req,
+      category: 'auth',
+      action: 'anti_phishing_set',
+      status: 'success',
+      targetUserId: userId,
+      entityType: 'user',
+      entityId: userId,
+      metadata: {},
+    });
+
+    return res.json({ success: true, message: 'Anti-phishing code updated. It will appear in all official Bitegit emails.' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Failed to update anti-phishing code' });
+  }
+};
+
+// ─── Login History ────────────────────────────────────────────────────────────
+export const getLoginHistory = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    const page  = Math.max(1, parseInt(req.query.page  as string) || 1);
+    const limit = Math.min(50, parseInt(req.query.limit as string) || 20);
+    const skip  = (page - 1) * limit;
+
+    const [total, records] = await Promise.all([
+      prisma.loginHistory.count({ where: { userId } }),
+      prisma.loginHistory.findMany({
+        where: { userId },
+        orderBy: { ts: 'desc' },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          ipAddress: true,
+          location: true,
+          success: true,
+          failureReason: true,
+          ts: true,
+          deviceId: true,
+        },
+      }),
+    ]);
+
+    return res.json({
+      success: true,
+      data: records,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Failed to fetch login history' });
+  }
+};
+
+// ─── Sessions ─────────────────────────────────────────────────────────────────
+export const getSessions = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+
+    const sessions = await prisma.session.findMany({
+      where: { userId, revoked: false, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        ipAddress: true,
+        userAgent: true,
+        createdAt: true,
+        expiresAt: true,
+        device: {
+          select: { name: true, location: true, lastSeen: true },
+        },
+      },
+    });
+
+    return res.json({ success: true, data: sessions });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Failed to fetch sessions' });
+  }
+};
+
+// ─── Revoke Session ───────────────────────────────────────────────────────────
+export const revokeSession = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    const { sessionId } = req.params;
+
+    const session = await prisma.session.findFirst({
+      where: { id: sessionId, userId, revoked: false },
+    });
+
+    if (!session) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Session not found' });
+    }
+
+    await prisma.session.update({ where: { id: sessionId }, data: { revoked: true } });
+
+    await safeLogAuditEvent({
+      req,
+      category: 'auth',
+      action: 'session_revoked',
+      status: 'success',
+      targetUserId: userId,
+      entityType: 'session',
+      entityId: sessionId,
+      metadata: { ip: getClientIp(req) },
+    });
+
+    return res.json({ success: true, message: 'Session revoked successfully' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Failed to revoke session' });
+  }
+};

@@ -11,10 +11,15 @@ import {
   logout,
   setup2FA,
   enable2FA,
+  disable2FA,
   changePassword,
   forgotPassword,
   resetPassword,
   devGetOtp,
+  setAntiPhishing,
+  getLoginHistory,
+  getSessions,
+  revokeSession,
 } from '../controllers/auth.controller';
 import { authenticate } from '../middleware/auth';
 import {
@@ -43,8 +48,17 @@ router.post('/forgot-password', requireCaptcha('forgot_password'), forgotPasswor
 router.post('/reset-password', requireCaptcha('reset_password'), resetPassword);
 
 // 2FA
-router.post('/2fa/setup', authenticate, setup2FA);
-router.post('/2fa/enable', authenticate, enable2FA);
+router.post('/2fa/setup',    authenticate, setup2FA);
+router.post('/2fa/enable',   authenticate, enable2FA);
+router.post('/2fa/disable',  authenticate, sensitiveLimiter, disable2FA);
+
+// Anti-phishing code
+router.post('/anti-phishing', authenticate, sensitiveLimiter, setAntiPhishing);
+
+// Login history & session management
+router.get('/login-history',       authenticate, getLoginHistory);
+router.get('/sessions',            authenticate, getSessions);
+router.delete('/sessions/:sessionId', authenticate, revokeSession);
 
 // ─── Dev OTP (non-production only) ────────────────────────────────────────────
 router.get('/dev-otp/:email', devGetOtp);
